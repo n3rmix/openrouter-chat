@@ -6,3 +6,5 @@ dist-ssr
 coverage
 .vite
 *.tsbuildinfo
+dev-server.log
+.dev-server.pid
