@@ -1,0 +1,283 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-app: var(--app);
+  --color-surface: var(--surface);
+  --color-raised: var(--raised);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --color-ok: var(--ok);
+}
+
+:root {
+  --app: #f6f7fb;
+  --surface: #ffffff;
+  --raised: #f0f2f8;
+  --line: #e0e5ef;
+  --ink: #101828;
+  --muted: #5a6478;
+  --brand: #4f46e5;
+  --brand-ink: #ffffff;
+  --brand-soft: #eef0ff;
+  --danger: #dc2626;
+  --warn: #b45309;
+  --ok: #047857;
+  color-scheme: light;
+}
+
+.dark {
+  --app: #0a0f1c;
+  --surface: #111a2b;
+  --raised: #182338;
+  --line: #26324a;
+  --ink: #e7ecf5;
+  --muted: #96a3ba;
+  --brand: #a5b4fc;
+  --brand-ink: #101828;
+  --brand-soft: #1c2946;
+  --danger: #f87171;
+  --warn: #fbbf24;
+  --ok: #34d399;
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--app);
+    color: var(--ink);
+    font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial,
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium transition disabled:pointer-events-none disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand text-brand-ink hover:opacity-90;
+  }
+  .btn-outline {
+    @apply border border-line bg-surface text-ink hover:bg-raised;
+  }
+  .btn-ghost {
+    @apply text-ink hover:bg-raised;
+  }
+  .btn-danger {
+    @apply border border-line bg-surface text-danger hover:bg-raised;
+  }
+  .input {
+    @apply w-full rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-brand/40;
+  }
+  .card {
+    @apply rounded-xl border border-line bg-surface;
+  }
+  .badge {
+    @apply inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[11px] font-medium text-muted;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium;
+  }
+  .label {
+    @apply mb-1 block text-xs font-semibold tracking-wide text-muted uppercase;
+  }
+}
+
+/* Markdown rendering: no raw HTML is ever rendered (react-markdown default). */
+.md {
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.md > * + * {
+  margin-top: 0.75rem;
+}
+.md h1,
+.md h2,
+.md h3,
+.md h4 {
+  font-weight: 650;
+  line-height: 1.3;
+  margin-top: 1.15rem;
+}
+.md h1 {
+  font-size: 1.3rem;
+}
+.md h2 {
+  font-size: 1.15rem;
+}
+.md h3 {
+  font-size: 1.02rem;
+}
+.md ul,
+.md ol {
+  padding-left: 1.35rem;
+}
+.md ul {
+  list-style: disc;
+}
+.md ol {
+  list-style: decimal;
+}
+.md li + li {
+  margin-top: 0.25rem;
+}
+.md a {
+  color: var(--brand);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.md code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.85em;
+}
+.md :not(pre) > code {
+  background: var(--raised);
+  border-radius: 0.3rem;
+  padding: 0.1rem 0.3rem;
+}
+.md blockquote {
+  border-left: 3px solid var(--line);
+  padding-left: 0.85rem;
+  color: var(--muted);
+}
+.md hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+.md table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  display: block;
+  overflow-x: auto;
+}
+.md th,
+.md td {
+  border: 1px solid var(--line);
+  padding: 0.35rem 0.55rem;
+  text-align: left;
+}
+.md th {
+  background: var(--raised);
+  font-weight: 600;
+}
+.md img {
+  max-width: 100%;
+  border-radius: 0.5rem;
+}
+
+/* Live activity trace animations (CSS only, no library). */
+@keyframes trace-bar {
+  0%,
+  100% {
+    transform: scaleY(0.3);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+.trace-bar {
+  height: 14px;
+  animation: trace-bar 1.1s ease-in-out infinite;
+  transform-origin: center;
+}
+
+@keyframes trace-caret-blink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+.trace-caret {
+  display: inline-block;
+  width: 0.5em;
+  height: 1em;
+  margin-left: 2px;
+  border-radius: 1px;
+  background: var(--brand);
+  vertical-align: text-bottom;
+  animation: trace-caret-blink 1s step-end infinite;
+}
+
+/* Transformer flow diagram (2D, CSS only). */
+@keyframes flow-dash {
+  to {
+    stroke-dashoffset: -16;
+  }
+}
+.flow-path {
+  animation: flow-dash 0.8s linear infinite;
+}
+
+@keyframes tf-pulse {
+  0%,
+  100% {
+    opacity: 0.3;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.attn-dot {
+  animation: tf-pulse 1.5s ease-in-out infinite;
+}
+.tf-glow {
+  animation: tf-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes mlp-breath {
+  0%,
+  100% {
+    transform: scaleY(0.68);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+.mlp-bar {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: mlp-breath 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
