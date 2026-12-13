@@ -11,6 +11,7 @@ import {
   conversationToObsidian,
   conversationsToObsidian,
   downloadText,
+  openInObsidian,
   safeFilename,
   safeNoteName,
 } from '../utils/export';
@@ -95,11 +96,27 @@ export function Header({ onOpenMenu, onOpenPicker, onOpenUsage, onOpenSettings }
     closeExportMenu();
   }
 
-  function exportObsidian() {
+  async function openObsidianNote() {
+    if (!conversation) return;
+    const name = safeNoteName(conversation.title);
+    const text = conversationToObsidian(conversation, { sessionCost: cost });
+    const result = await openInObsidian(name, text);
+    if (result === 'too-long') {
+      downloadText(`${name}.md`, text, 'text/markdown');
+      toast('info', 'The note is too long for an Obsidian link, so it was downloaded instead.');
+    } else if (result === 'clipboard') {
+      toast('success', 'Note sent to Obsidian. Its body came from the clipboard.');
+    } else {
+      toast('success', 'Note opened in Obsidian.');
+    }
+    closeExportMenu();
+  }
+
+  function downloadObsidianNote() {
     if (!conversation) return;
     const text = conversationToObsidian(conversation, { sessionCost: cost });
     downloadText(`${safeNoteName(conversation.title)}.md`, text, 'text/markdown');
-    toast('success', 'Obsidian note exported. Drop it into your vault.');
+    toast('success', 'Obsidian note downloaded. Drop it into your vault.');
     closeExportMenu();
   }
 
@@ -239,9 +256,16 @@ export function Header({ onOpenMenu, onOpenPicker, onOpenUsage, onOpenSettings }
           <button
             type="button"
             className="btn btn-ghost w-full justify-start text-xs"
-            onClick={exportObsidian}
+            onClick={() => void openObsidianNote()}
           >
-            Export as Obsidian note
+            Open note in Obsidian
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost w-full justify-start text-xs"
+            onClick={downloadObsidianNote}
+          >
+            Download note for Obsidian
           </button>
           <button
             type="button"
@@ -259,7 +283,8 @@ export function Header({ onOpenMenu, onOpenPicker, onOpenUsage, onOpenSettings }
             Export all chats for Obsidian
           </button>
           <p className="px-2 py-1 text-[10px] leading-snug text-muted">
-            Obsidian notes include frontmatter, tags and collapsed usage callouts.
+            Obsidian needs to be installed on this computer. The note body goes to the clipboard,
+            so Obsidian can carry notes of any size.
           </p>
         </div>
       </details>

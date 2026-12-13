@@ -207,6 +207,86 @@ export function conversationToMarkdown(conversation: ExportConversation): string
   return lines.join('\n');
 }
 
+/**
+ * Longest `obsidian://new` link we will send with the note body inside it.
+ * Windows hands protocol links to the handler through a command line of about
+ * 8,192 characters, so 8,000 leaves a small safety buffer.
+ */
+export const MAX_OBSIDIAN_URI_LENGTH = 8000;
+
+/**
+ * Text Obsidian shows if it cannot read the clipboard (for example on Linux).
+ * Obsidian uses it as the note body when `clipboard` fails.
+ */
+export const OBSIDIAN_CLIPBOARD_HINT =
+  'OpenRouter Chat could not hand the note over. Use "Download note for Obsidian" in the export menu.';
+
+/** Build an `obsidian://new` link that creates the note with its body. */
+export function obsidianNoteUri(name: string, content: string, vault?: string): string {
+  const parts: string[] = [];
+  if (vault?.trim()) parts.push(`vault=${encodeURIComponent(vault.trim())}`);
+  // `name` puts the note in the vault's default folder for new notes.
+  parts.push(`name=${encodeURIComponent(name)}`);
+  parts.push(`content=${encodeURIComponent(content)}`);
+  return `obsidian://new?${parts.join('&')}`;
+}
+
+/**
+ * Build an `obsidian://new` link that takes the body from the clipboard. The
+ * link stays short, so it works for notes of any size. The bare `clipboard`
+ * flag must come last.
+ */
+export function obsidianClipboardUri(name: string, vault?: string): string {
+  const parts: string[] = [];
+  if (vault?.trim()) parts.push(`vault=${encodeURIComponent(vault.trim())}`);
+  parts.push(`name=${encodeURIComponent(name)}`);
+  parts.push(`content=${encodeURIComponent(OBSIDIAN_CLIPBOARD_HINT)}`);
+  parts.push('clipboard');
+  return `obsidian://new?${parts.join('&')}`;
+}
+
+function launchObsidian(uri: string): void {
+  const anchor = document.createElement('a');
+  anchor.href = uri;
+  anchor.rel = 'noopener';
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+}
+
+async function writeClipboard(text: string): Promise<boolean> {
+  try {
+    if (!navigator.clipboard?.writeText) return false;
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export type ObsidianOpenResult = 'clipboard' | 'link' | 'too-long';
+
+/**
+ * Open a note in the Obsidian app. The note body goes to the clipboard first,
+ * because a link limited to about 8,000 characters would fail for real chats.
+ * Returns `too-long` when the body can travel in neither way, so the caller can
+ * download the file instead.
+ */
+export async function openInObsidian(
+  name: string,
+  content: string,
+  vault?: string,
+): Promise<ObsidianOpenResult> {
+  if (await writeClipboard(content)) {
+    launchObsidian(obsidianClipboardUri(name, vault));
+    return 'clipboard';
+  }
+  const uri = obsidianNoteUri(name, content, vault);
+  if (uri.length > MAX_OBSIDIAN_URI_LENGTH) return 'too-long';
+  launchObsidian(uri);
+  return 'link';
+}
+
 export function downloadText(filename: string, text: string, mime: string): void {
   const blob = new Blob([text], { type: `${mime};charset=utf-8` });
   const url = URL.createObjectURL(blob);

@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   conversationToObsidian,
   conversationsToObsidian,
+  obsidianClipboardUri,
+  obsidianNoteUri,
+  openInObsidian,
   safeNoteName,
   type ExportConversation,
 } from './export';
@@ -79,6 +82,93 @@ describe('conversationsToObsidian', () => {
     expect(bundle).toContain('\n## First chat\n');
     expect(bundle).toContain('\n## Second chat\n');
     expect(bundle.match(/### Assistant/g)?.length).toBe(2);
+  });
+});
+
+describe('obsidianNoteUri', () => {
+  it('builds an obsidian://new link with the note name and body', () => {
+    const uri = obsidianNoteUri('My chat', '# Hi\n\n- a & b');
+    expect(uri.startsWith('obsidian://new?')).toBe(true);
+    expect(uri).toContain('name=My%20chat');
+    expect(uri).toContain('content=%23%20Hi%0A%0A-%20a%20%26%20b');
+    expect(uri).not.toContain('vault=');
+  });
+
+  it('adds the vault only when one is given', () => {
+    expect(obsidianNoteUri('n', 'c', 'My Vault')).toContain('vault=My%20Vault&');
+    expect(obsidianNoteUri('n', 'c', '   ')).not.toContain('vault=');
+  });
+});
+
+describe('obsidianClipboardUri', () => {
+  it('ends with the bare clipboard flag', () => {
+    const uri = obsidianClipboardUri('My chat');
+    expect(uri.startsWith('obsidian://new?')).toBe(true);
+    expect(uri).toContain('name=My%20chat');
+    expect(uri.endsWith('&clipboard')).toBe(true);
+    expect(uri.length).toBeLessThan(500);
+  });
+});
+
+describe('openInObsidian', () => {
+  const opened: string[] = [];
+
+  function stubDom() {
+    vi.stubGlobal('document', {
+      createElement: () => ({
+        rel: '',
+        set href(value: string) {
+          opened.push(value);
+        },
+        click: () => {},
+        remove: () => {},
+      }),
+      body: { appendChild: () => {} },
+    });
+  }
+
+  function stubClipboard(writeText: (text: string) => Promise<void>) {
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+  }
+
+  afterEach(() => {
+    opened.length = 0;
+    vi.unstubAllGlobals();
+  });
+
+  it('puts the body on the clipboard so long notes still open', async () => {
+    stubDom();
+    const written: string[] = [];
+    stubClipboard(async (text) => {
+      written.push(text);
+    });
+    const longNote = `# Chat\n\n${'word '.repeat(5000)}`;
+
+    await expect(openInObsidian('Long chat', longNote)).resolves.toBe('clipboard');
+    expect(written).toEqual([longNote]);
+    expect(opened).toHaveLength(1);
+    expect(opened[0]).toContain('&clipboard');
+    expect(opened[0].length).toBeLessThan(1000);
+  });
+
+  it('falls back to a content link when the clipboard is blocked', async () => {
+    stubDom();
+    stubClipboard(async () => {
+      throw new Error('blocked');
+    });
+
+    await expect(openInObsidian('Short chat', 'Hi')).resolves.toBe('link');
+    expect(opened[0]).toContain('content=Hi');
+  });
+
+  it('reports too-long when the clipboard is blocked and the note is large', async () => {
+    stubDom();
+    stubClipboard(async () => {
+      throw new Error('blocked');
+    });
+
+    await expect(openInObsidian('Big chat', 'word '.repeat(5000))).resolves.toBe('too-long');
+    expect(opened).toHaveLength(0);
   });
 });
 

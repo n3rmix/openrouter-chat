@@ -55,7 +55,7 @@ src/
   utils/cost.ts            per-message cost and per-model aggregation
   utils/tokens.ts          context estimator and history trimming
   utils/errors.ts          HTTP error → readable message
-  utils/export.ts          JSON / Markdown export
+  utils/export.ts          JSON / Markdown / Obsidian export
   components/              KeyGate, ModelPicker, ChatView, MessageBubble, Composer,
                            UsageDashboard, Sidebar, SettingsPanel, Header, Modal, Toasts
   utils/*.test.ts          Vitest unit tests
@@ -150,13 +150,20 @@ The download button in the header exports the active conversation:
   `exported`, `messages`, `models`, `session_cost_usd`, and the tags `openrouter` and
   `openrouter-chat`), a summary line, and a collapsed `Usage` callout under each answer. Code
   blocks stay as normal markdown, so they keep highlighting in Obsidian.
+- **Open note in Obsidian**: writes the note to the clipboard, then sends an `obsidian://new`
+  link with the `clipboard` flag. Obsidian creates the note in its last used vault, in the folder
+  set for new notes, and fills it from the clipboard. The body never travels in the link, so long
+  chats open too. Needs Obsidian on the same computer.
+- **Download note for Obsidian**: the same note as a `.md` file, for a vault on another machine.
+  It is also the fallback when the browser blocks the clipboard and the note is longer than an
+  8,000-character link.
 - **Export all chats for Obsidian**: one `.md` file with every conversation in the session, each
   chat as its own `##` section. It has one frontmatter block at the top.
 - **Copy as Markdown**: puts the plain markdown on the clipboard.
 
-To use a note in Obsidian, drop the downloaded file into a folder inside your vault. Obsidian
-indexes it automatically. The tags let you filter the notes, and the session cost stays readable
-in the frontmatter. Exports contain message text and metadata only — never the API key.
+For a downloaded note, drop the file into a folder inside your vault. Obsidian indexes it
+automatically. The tags let you filter the notes, and the session cost stays readable in the
+frontmatter. Exports contain message text and metadata only — never the API key.
 
 ## Deploy as a static site
 
